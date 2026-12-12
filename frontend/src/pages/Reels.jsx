@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import './Reels.css'
@@ -7,7 +6,6 @@ const reelsData = [
   {
     id: 1,
     category: 'Your College',
-    college: '',
     video: 'https://videos.pexels.com/video-files/3195394/3195394-hd_1080_1920_25fps.mp4',
     username: 'campus.diaries',
     caption: 'Little moments, unforgettable memories ✨',
@@ -18,7 +16,6 @@ const reelsData = [
   {
     id: 2,
     category: 'Your College',
-    college: '',
     video: 'https://videos.pexels.com/video-files/3129671/3129671-hd_1080_1920_25fps.mp4',
     username: 'the.creative.soul',
     caption: 'College life hits different 💫',
@@ -50,7 +47,7 @@ const reelsData = [
   }
 ]
 
-function getProfile() {
+function readProfile() {
   try {
     return JSON.parse(localStorage.getItem('campusSpotlitProfile') || '{}')
   } catch {
@@ -59,21 +56,20 @@ function getProfile() {
 }
 
 function Reels() {
-  const profile = getProfile()
   const [activeCategory, setActiveCategory] = useState('Your College')
   const [liked, setLiked] = useState([])
   const [saved, setSaved] = useState([])
-  const [followed, setFollowed] = useState([])
   const [muted, setMuted] = useState(true)
-
-  const collegeName = profile.college || 'Your College'
+  const [following, setFollowing] = useState([])
+  const profile = readProfile()
+  const userCollege = profile.college || 'Your College'
 
   const visibleReels = reelsData
     .filter((reel) => reel.category === activeCategory)
     .map((reel) => ({
       ...reel,
       college: reel.category === 'Your College'
-        ? collegeName
+        ? userCollege
         : reel.college
     }))
 
@@ -94,20 +90,21 @@ function Reels() {
   }
 
   const toggleFollow = (username) => {
-    setFollowed((previous) =>
+    setFollowing((previous) =>
       previous.includes(username)
         ? previous.filter((item) => item !== username)
         : [...previous, username]
     )
   }
 
-  const shareReel = async () => {
-    const url = `${window.location.origin}/reels`
+  const shareReel = async (id) => {
+    const url = `${window.location.origin}/reels?reel=${id}`
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: 'Campus Spotlit Reel',
+          text: 'Check out this campus reel!',
           url
         })
       } catch {
@@ -127,17 +124,17 @@ function Reels() {
     <main className="reels-page">
       <header className="reels-header">
         <Link to="/home" className="reels-logo">
-          Campus <span>Spotlit</span>
+          Campus <span>Spotlit.</span>
         </Link>
 
-        <nav className="reels-header-actions">
+        <div className="reels-header-actions">
           <Link to="/home">Home</Link>
           <Link to="/profile">Profile</Link>
-        </nav>
+        </div>
       </header>
 
-      <div className="reels-main">
-        <section className="reels-heading">
+      <section className="reels-main">
+        <div className="reels-heading">
           <div>
             <p className="reels-eyebrow">CAMPUS SPOTLIT</p>
             <h1>Campus <span>Reels</span></h1>
@@ -147,7 +144,7 @@ function Reels() {
           <Link to="/home" className="reels-back">
             ← Back to Home
           </Link>
-        </section>
+        </div>
 
         <div className="reels-category-tabs">
           <button
@@ -167,7 +164,7 @@ function Reels() {
           </button>
         </div>
 
-        <section className="reels-feed">
+        <div className="reels-feed">
           {visibleReels.length > 0 ? (
             visibleReels.map((reel) => (
               <article className="reel-card" key={reel.id}>
@@ -188,7 +185,7 @@ function Reels() {
                 <button
                   type="button"
                   className="reel-mute"
-                  onClick={() => setMuted((previous) => !previous)}
+                  onClick={() => setMuted((value) => !value)}
                   aria-label="Toggle sound"
                 >
                   {muted ? '🔇' : '🔊'}
@@ -209,10 +206,12 @@ function Reels() {
 
                     <button
                       type="button"
-                      className={`reel-follow ${followed.includes(reel.username) ? 'following' : ''}`}
+                      className={`reel-follow ${
+                        following.includes(reel.username) ? 'following' : ''
+                      }`}
                       onClick={() => toggleFollow(reel.username)}
                     >
-                      {followed.includes(reel.username) ? 'Following' : 'Follow'}
+                      {following.includes(reel.username) ? 'Following' : 'Follow'}
                     </button>
                   </div>
 
@@ -221,11 +220,7 @@ function Reels() {
                 </div>
 
                 <div className="reel-actions">
-                  <button
-                    type="button"
-                    onClick={() => toggleLike(reel.id)}
-                    aria-label="Like reel"
-                  >
+                  <button type="button" onClick={() => toggleLike(reel.id)}>
                     <span className={liked.includes(reel.id) ? 'liked' : ''}>
                       {liked.includes(reel.id) ? '♥' : '♡'}
                     </span>
@@ -236,27 +231,18 @@ function Reels() {
 
                   <button
                     type="button"
-                    onClick={() => alert('Comments coming soon!')}
-                    aria-label="Comments"
+                    onClick={() => alert('Comments feature will be connected next.')}
                   >
                     <span>▢</span>
                     <small>{reel.comments}</small>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={shareReel}
-                    aria-label="Share reel"
-                  >
+                  <button type="button" onClick={() => shareReel(reel.id)}>
                     <span>➤</span>
                     <small>Share</small>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleSave(reel.id)}
-                    aria-label="Save reel"
-                  >
+                  <button type="button" onClick={() => toggleSave(reel.id)}>
                     <span>{saved.includes(reel.id) ? '🔖' : '♧'}</span>
                     <small>{saved.includes(reel.id) ? 'Saved' : 'Save'}</small>
                   </button>
@@ -271,30 +257,15 @@ function Reels() {
               <Link to="/home">Create a Reel</Link>
             </div>
           )}
-        </section>
-      </div>
+        </div>
+      </section>
 
       <nav className="reels-mobile-nav">
-        <Link to="/home">
-          <span>⌂</span>
-          <small>Home</small>
-        </Link>
-        <Link to="/reels" className="active">
-          <span>▷</span>
-          <small>Reels</small>
-        </Link>
-        <Link to="/home">
-          <span>＋</span>
-          <small>Create</small>
-        </Link>
-        <Link to="/home">
-          <span>♡</span>
-          <small>Alerts</small>
-        </Link>
-        <Link to="/profile">
-          <span>◉</span>
-          <small>Profile</small>
-        </Link>
+        <Link to="/home"><span>⌂</span><small>Home</small></Link>
+        <Link to="/reels" className="active"><span>▷</span><small>Reels</small></Link>
+        <Link to="/home"><span>＋</span><small>Create</small></Link>
+        <Link to="/home"><span>♡</span><small>Alerts</small></Link>
+        <Link to="/profile"><span>◉</span><small>Profile</small></Link>
       </nav>
     </main>
   )
