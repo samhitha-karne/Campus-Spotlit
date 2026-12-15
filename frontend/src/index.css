@@ -17,10 +17,21 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 90px;
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+}
+
+* {
+  scrollbar-width: none;
 }
 
 body {
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   font-family: 'DM Sans', sans-serif;
 }

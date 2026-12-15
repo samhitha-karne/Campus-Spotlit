@@ -303,6 +303,13 @@
   gap: 13px;
 }
 
+.signup-password-note {
+  margin: -5px 0 0;
+  color: #68756E;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .signup-password-wrap {
   position: relative;
   min-width: 0;

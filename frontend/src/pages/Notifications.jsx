@@ -2,6 +2,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import './Notifications.css'
+import { people } from '../communityData'
+import {
+  getFollowing,
+  getFollowRequests,
+  saveFollowing,
+  saveFollowRequests
+} from '../socialStorage'
 
 const initialNotifications = [
   { id: 1, name: 'Ananya Reddy', username: '@ananya', action: 'liked your post.', time: '2 min ago', avatar: 'https://i.pravatar.cc/100?img=47', type: 'like', read: false },
@@ -12,12 +19,47 @@ const initialNotifications = [
   { id: 6, name: 'Campus Spotlit', username: '@campusspotlit', action: 'Welcome to your campus community! ✨', time: 'Yesterday', avatar: 'https://i.pravatar.cc/100?img=5', type: 'system', read: true }
 ]
 
+function readProfile() {
+  try {
+    return JSON.parse(localStorage.getItem('campusSpotlitProfile') || '{}')
+  } catch {
+    return {}
+  }
+}
+
+function normalizeUsername(value) {
+  return (value || '').replace(/^@/, '').toLowerCase()
+}
+
 function Notifications() {
   const [notifications, setNotifications] = useState(initialNotifications)
   const [filter, setFilter] = useState('All')
+  const [profile] = useState(readProfile)
+  const [following, setFollowing] = useState(getFollowing)
+  const [followRequests, setFollowRequests] = useState(getFollowRequests)
+
+  const suggestedStudents = people.filter(person =>
+    normalizeUsername(person.username) !== normalizeUsername(profile.username) &&
+    !following.includes(person.username)
+  ).slice(0, 4)
 
   const markAllRead = () => {
     setNotifications(prev => prev.map(item => ({ ...item, read: true })))
+  }
+
+  const followStudent = person => {
+    if (person.privateAccount) {
+      const updatedRequests = followRequests.includes(person.username)
+        ? followRequests.filter(username => username !== person.username)
+        : [...followRequests, person.username]
+      setFollowRequests(updatedRequests)
+      saveFollowRequests(updatedRequests)
+      return
+    }
+
+    const updatedFollowing = [...following, person.username]
+    setFollowing(updatedFollowing)
+    saveFollowing(updatedFollowing)
   }
 
   const filtered = notifications.filter(item => {
@@ -78,6 +120,44 @@ function Notifications() {
               </article>
             )) : <div className="notification-empty">No notifications here yet ✨</div>}
           </div>
+
+          <section className="notification-suggestions">
+            <div className="notification-suggestions-heading">
+              <div>
+                <span>GROW YOUR COMMUNITY</span>
+                <h2>Suggested students to follow</h2>
+              </div>
+              <Link to="/home">Discover more</Link>
+            </div>
+            {suggestedStudents.length ? (
+              <div className="notification-suggestions-grid">
+                {suggestedStudents.map(person => {
+                  const requestSent = followRequests.includes(person.username)
+                  return (
+                    <article className="notification-suggestion" key={person.username}>
+                      <Link to={`/users/${person.username}`} className="notification-suggestion-profile">
+                        <img src={person.image} alt="" />
+                        <span>
+                          <strong>{person.name}</strong>
+                          <small>@{person.username}</small>
+                        </span>
+                      </Link>
+                      <button
+                        type="button"
+                        className={requestSent ? 'requested' : ''}
+                        aria-label={requestSent ? `Cancel follow request to ${person.name}` : `Follow ${person.name}`}
+                        onClick={() => followStudent(person)}
+                      >
+                        {requestSent ? 'Requested' : person.privateAccount ? 'Request' : 'Follow'}
+                      </button>
+                    </article>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="notification-suggestions-empty">You're following all suggested students.</p>
+            )}
+          </section>
         </section>
       </div>
 

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import './Login.css'
+import { getRegisteredEmails } from '../authStorage'
 
 const loginImage =
   'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1000'
@@ -31,7 +32,12 @@ function Login() {
       return
     }
 
-    // Demo login: replace with real authentication later.
+    const email = formData.email.trim().toLowerCase()
+    if (!getRegisteredEmails().includes(email)) {
+      setError('No account exists for this email. Please create an account first.')
+      return
+    }
+
     localStorage.setItem('campusSpotlitLoggedIn', 'true')
     localStorage.setItem('campusSpotlitEmail', formData.email.trim())
 
