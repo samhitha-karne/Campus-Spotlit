@@ -14,6 +14,10 @@ import './UserProfile.css'
 
 const normalizeUsername = username => (username || '').replace(/^@/, '').toLowerCase()
 
+function normalizeCollege(college) {
+  return (college || '').trim().toLowerCase()
+}
+
 function readObject(key) {
   try {
     const value = JSON.parse(localStorage.getItem(key) || '{}')
@@ -66,12 +70,20 @@ function UserProfile() {
 
   const profileUsername = user?.username || requestedUsername
   const profilePosts = readPosts().filter(post =>
-    normalizeUsername(post.username) === normalizeUsername(profileUsername)
+    normalizeUsername(post.username) === normalizeUsername(profileUsername) &&
+    (isOwnProfile || post.visibility !== 'college' ||
+      normalizeCollege(post.college) === normalizeCollege(currentProfile.college))
   )
   const staticReels = reelsData.filter(reel =>
     normalizeUsername(reel.username) === normalizeUsername(profileUsername)
   )
-  const profileReels = [...uploadedReels, ...staticReels]
+  const profileReels = [
+    ...uploadedReels.filter(reel =>
+      isOwnProfile || reel.visibility !== 'college' ||
+      normalizeCollege(reel.college) === normalizeCollege(currentProfile.college)
+    ),
+    ...staticReels
+  ]
   const isPrivateAccount = user?.privateAccount === true
   const isFollowing = following.includes(profileUsername)
   const isRequested = followRequests.includes(profileUsername)

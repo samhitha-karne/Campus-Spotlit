@@ -27,6 +27,10 @@ function normalizeUsername(value) {
   return (value || '').replace(/^@/, '').toLowerCase()
 }
 
+function normalizeCollege(value) {
+  return (value || '').trim().toLowerCase()
+}
+
 function createCommentId() {
   return String(Date.now())
 }
@@ -90,6 +94,7 @@ function Reels() {
   const [videoFile, setVideoFile] = useState(null)
   const [videoPreview, setVideoPreview] = useState('')
   const [reelCaption, setReelCaption] = useState('')
+  const [reelVisibility, setReelVisibility] = useState('college')
   const [reelMessage, setReelMessage] = useState('')
   const [savingReel, setSavingReel] = useState(false)
   const [deletingReel, setDeletingReel] = useState(false)
@@ -126,20 +131,33 @@ function Reels() {
   }, [comments])
 
   const visibleReels = [...userReels, ...reelsData]
-    .filter(reel => {
-      if (reel.category !== activeCategory) return false
+    .map(reel => {
+      const isUploadedReel = userReels.some(userReel => userReel.id === reel.id)
+      const sameCollege = normalizeCollege(reel.college) === normalizeCollege(userCollege)
+      if (isUploadedReel && reel.visibility === 'college' && !sameCollege) return null
+      const category = isUploadedReel && reel.visibility === 'all'
+        ? (sameCollege ? 'Your College' : 'Inter-College')
+        : reel.category
+      if (category !== activeCategory) return null
       const reelUsername = normalizeUsername(reel.username)
       const author = people.find(person => normalizeUsername(person.username) === reelUsername)
       const isOwnReel = reelUsername === normalizeUsername(username)
-      return isOwnReel || !author?.privateAccount || following.includes(author.username)
+      if (!isOwnReel && author?.privateAccount && !following.includes(author.username)) return null
+      return {
+        ...reel,
+        category,
+        college: isUploadedReel ? reel.college : category === 'Your College' ? userCollege : reel.college
+      }
     })
-    .map(reel => ({
-      ...reel,
-      college: reel.category === 'Your College' ? userCollege : reel.college
-    }))
+    .filter(Boolean)
   const followedPeople = people.filter(person =>
     following.includes(person.username) && person.username !== username
   )
+  const shareableFollowedPeople = shareReel?.visibility === 'college'
+    ? followedPeople.filter(person =>
+      normalizeCollege(person.college) === normalizeCollege(shareReel.college || userCollege)
+    )
+    : followedPeople
 
   const closeReelComposer = () => {
     if (videoPreview) {
@@ -150,6 +168,7 @@ function Reels() {
     setVideoFile(null)
     setVideoPreview('')
     setReelCaption('')
+    setReelVisibility('college')
     setReelMessage('')
   }
 
@@ -189,7 +208,8 @@ function Reels() {
       videoBlob: videoFile,
       username,
       college: userCollege,
-      caption: reelCaption
+      caption: reelCaption,
+      visibility: reelVisibility
     })
 
     try {
@@ -306,7 +326,10 @@ function Reels() {
 
     selectedFriends.forEach(friendUsername => {
       const friend = people.find(person => person.username === friendUsername)
-      if (!friend) return
+      if (!friend || (
+        shareReel.visibility === 'college' &&
+        normalizeCollege(friend.college) !== normalizeCollege(shareReel.college || userCollege)
+      )) return
 
       saveSharedMessage({
         id: `${Date.now()}-${friendUsername}-${Math.random()}`,
@@ -318,6 +341,8 @@ function Reels() {
         content: {
           id: shareReel.id,
           username: shareReel.username,
+          college: shareReel.college,
+          visibility: shareReel.visibility,
           caption: shareReel.caption,
           likes: shareReel.likes || 0,
           comments: shareReel.comments || 0,
@@ -411,7 +436,11 @@ function Reels() {
           >🌍 Inter-College</button>
         </div>
 
-        <div className="reels-feed">
+        <div
+          className="reels-feed"
+          tabIndex={0}
+          aria-label="Reels feed. Scroll vertically to move between reels."
+        >
           {visibleReels.length ? visibleReels.map(reel => {
             const reelComments = comments[reel.id] || []
             const isOwnReel = userReels.some(item => item.id === reel.id && item.username === username)
@@ -438,11 +467,17 @@ function Reels() {
 
                 <div className="reel-details">
                   <div className="reel-user">
-                    <div className="reel-avatar">{reel.username.charAt(0).toUpperCase()}</div>
-                    <div className="reel-user-info">
-                      <strong>@{reel.username}</strong>
-                      <small>{reel.college || userCollege}</small>
-                    </div>
+                    <Link
+                      className="reel-profile-link"
+                      to={`/users/${encodeURIComponent(reel.username)}`}
+                      aria-label={`View @${reel.username}'s profile`}
+                    >
+                      <div className="reel-avatar">{reel.username.charAt(0).toUpperCase()}</div>
+                      <div className="reel-user-info">
+                        <strong>@{reel.username}</strong>
+                        <small>{reel.college || userCollege}</small>
+                      </div>
+                    </Link>
                     {reel.username !== username && (
                       <button
                         className={`reel-follow ${following.includes(reel.username) ? 'following' : ''}`}
@@ -559,8 +594,8 @@ function Reels() {
             <p>Choose friends you follow.</p>
 
             <div className="reel-share-friends">
-              {followedPeople.length ? (
-                followedPeople.map(friend => (
+              {shareableFollowedPeople.length ? (
+                shareableFollowedPeople.map(friend => (
                   <label className="reel-share-friend" key={friend.username}>
                     <span className="reel-share-user-id">@{friend.username}</span>
                     <input
@@ -576,7 +611,7 @@ function Reels() {
                   </label>
                 ))
               ) : (
-                <p className="reel-share-empty">Follow students first to share reels with them.</p>
+                <p className="reel-share-empty">{shareReel.visibility === 'college' ? 'Follow students from your college to share this reel.' : 'Follow students first to share reels with them.'}</p>
               )}
             </div>
 
@@ -629,6 +664,18 @@ function Reels() {
               maxLength={300}
               rows={3}
             />
+
+            <fieldset className="reel-audience">
+              <legend>Who can see your reel?</legend>
+              <label>
+                <input type="radio" name="reel-audience" value="college" checked={reelVisibility === 'college'} onChange={() => setReelVisibility('college')} />
+                My college only
+              </label>
+              <label>
+                <input type="radio" name="reel-audience" value="all" checked={reelVisibility === 'all'} onChange={() => setReelVisibility('all')} />
+                All colleges
+              </label>
+            </fieldset>
 
             {reelMessage && <p className="reel-composer-message">{reelMessage}</p>}
             <p className="reel-storage-note">Your video is saved locally in this browser and is only available on this device.</p>

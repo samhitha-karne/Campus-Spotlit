@@ -18,10 +18,17 @@ function openDatabase() {
   })
 }
 
-export function createUserReelRecord({ videoBlob, username, college, caption }) {
+export function createUserReelRecord({
+  videoBlob,
+  username,
+  college,
+  caption,
+  visibility = 'college'
+}) {
   return {
     id: `user-reel-${Date.now()}-${Math.random().toString(36).slice(2)}`,
     category: 'Your College',
+    visibility,
     videoBlob,
     username,
     college,

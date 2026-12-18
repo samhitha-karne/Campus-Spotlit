@@ -8,7 +8,7 @@ import {
   getSavedReels,
   saveFollowing
 } from '../socialStorage'
-import { getUserReels } from '../reelStorage'
+import { deleteUserReel, getUserReels } from '../reelStorage'
 import { starterPosts, people } from '../communityData'
 import { reelsData } from '../reelsData'
 
@@ -33,6 +33,10 @@ function normalizeUsername(value) {
   return (value || '').replace(/^@/, '').toLowerCase()
 }
 
+function normalizeCollege(value) {
+  return (value || '').trim().toLowerCase()
+}
+
 function Profile() {
   const location = useLocation()
   const [profile] = useState(() => {
@@ -43,7 +47,7 @@ function Profile() {
     }
   })
 
-  const [posts] = useState(() => {
+  const [posts, setPosts] = useState(() => {
     try {
       const value = JSON.parse(localStorage.getItem('campusSpotlitPosts') || 'null')
       return Array.isArray(value) ? value : starterPosts
@@ -61,6 +65,8 @@ function Profile() {
   const [following, setFollowing] = useState(getFollowing)
   const [allUserReels, setAllUserReels] = useState([])
   const [reelError, setReelError] = useState('')
+  const [deletingReelId, setDeletingReelId] = useState(null)
+  const [postError, setPostError] = useState('')
   const [showConnections, setShowConnections] = useState(false)
   const [connectionTab, setConnectionTab] = useState('followers')
   const [showProfileMenu, setShowProfileMenu] = useState(false)
@@ -81,9 +87,13 @@ function Profile() {
     const author = people.find(person =>
       normalizeUsername(person.username) === normalizeUsername(item.username)
     )
-    return !author?.privateAccount ||
+    const isCollegeVisible = item.visibility !== 'college' ||
+      normalizeCollege(item.college) === normalizeCollege(college)
+    return isCollegeVisible && (
+      !author?.privateAccount ||
       normalizeUsername(item.username) === normalizeUsername(username) ||
       following.includes(author.username)
+    )
   }
   const savedPosts = posts.filter(post =>
     hasContentId(savedPostIds, post.id) && canViewSavedContent(post)
@@ -103,6 +113,41 @@ function Profile() {
     post.isMine === true ||
     post.username?.replace('@', '') === username.replace('@', '')
   )
+
+  const isOwnPost = post =>
+    normalizeUsername(post.username) === normalizeUsername(username) &&
+    !starterPosts.some(item => String(item.id) === String(post.id))
+
+  const deletePost = post => {
+    if (!isOwnPost(post)) return
+    if (!window.confirm('Delete this post? This cannot be undone.')) return
+
+    const updatedPosts = posts.filter(item => item.id !== post.id)
+    try {
+      localStorage.setItem('campusSpotlitPosts', JSON.stringify(updatedPosts))
+      setPosts(updatedPosts)
+      setPostError('')
+    } catch (error) {
+      setPostError(error.message || 'Could not delete your post.')
+    }
+  }
+
+  const deleteReel = async reel => {
+    if (!myReels.some(item => item.id === reel.id)) return
+    if (!window.confirm('Delete this reel? This cannot be undone.')) return
+
+    setDeletingReelId(reel.id)
+    setReelError('')
+    try {
+      await deleteUserReel(reel.id)
+      URL.revokeObjectURL(reel.video)
+      setAllUserReels(previous => previous.filter(item => item.id !== reel.id))
+    } catch (error) {
+      setReelError(error.message || 'Could not delete your reel.')
+    } finally {
+      setDeletingReelId(null)
+    }
+  }
 
   const myFollowing = Array.from(new Set(following))
     .filter(person => person !== username)
@@ -346,6 +391,16 @@ function Profile() {
                         {post.caption || 'Campus Spotlit post'}
                       </div>
                     )}
+                    {isOwnPost(post) && (
+                      <button
+                        type="button"
+                        className="profile-content-delete"
+                        onClick={() => deletePost(post)}
+                        aria-label="Delete post"
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 ))
               ) : (
@@ -358,6 +413,7 @@ function Profile() {
               )}
             </div>
           )}
+          {activeTab === 'posts' && postError && <p className="profile-content-error" role="alert">{postError}</p>}
 
           {activeTab === 'reels' && (
             reelError ? (
@@ -371,6 +427,15 @@ function Profile() {
                   <article className="profile-reel" key={reel.id}>
                     <video src={reel.video} controls playsInline preload="metadata" />
                     {reel.caption && <p>{reel.caption}</p>}
+                    <button
+                      type="button"
+                      className="profile-content-delete"
+                      onClick={() => deleteReel(reel)}
+                      disabled={deletingReelId === reel.id}
+                      aria-label="Delete reel"
+                    >
+                      {deletingReelId === reel.id ? 'Deleting…' : 'Delete'}
+                    </button>
                   </article>
                 ))}
               </div>

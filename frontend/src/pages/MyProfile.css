@@ -359,6 +359,7 @@
 }
 
 .profile-post {
+  position: relative;
   aspect-ratio: 1;
   overflow: hidden;
   background: #E9E1CF;
@@ -416,6 +417,34 @@
   aspect-ratio: 9 / 16;
   overflow: hidden;
   background: #0D3032;
+}
+
+.profile-content-delete {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 20px;
+  background: rgba(106, 34, 34, 0.88);
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-content-delete:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.profile-content-error {
+  margin: 0;
+  padding: 10px 14px;
+  color: #9c2f2f;
+  font-size: 12px;
 }
 
 .profile-reel video {

@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import './HomeTemp.css'
 import { demoStories, people, starterPosts } from '../communityData'
@@ -52,6 +52,18 @@ function normalizeUsername(value) {
   return (value || '').replace(/^@/, '').toLowerCase()
 }
 
+function normalizeCollege(value) {
+  return (value || '').trim().toLowerCase()
+}
+
+function createPostId() {
+  return Date.now()
+}
+
+function createPostCommentId() {
+  return String(Date.now())
+}
+
 function HomeTemp() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -80,6 +92,7 @@ function HomeTemp() {
     location.state?.openCreatePost === true
   )
   const [createType, setCreateType] = useState('post')
+  const [createVisibility, setCreateVisibility] = useState('college')
   const [caption, setCaption] = useState('')
   const [preview, setPreview] = useState('')
   const [storyFile, setStoryFile] = useState(null)
@@ -128,6 +141,11 @@ function HomeTemp() {
   const followingPeople = people.filter(person =>
     followed.includes(person.username)
   )
+  const shareableFollowingPeople = sharePost?.visibility === 'college'
+    ? followingPeople.filter(person =>
+      normalizeCollege(person.college) === normalizeCollege(sharePost.college || college)
+    )
+    : followingPeople
   const visibleDemoStories = demoStories.flatMap(story => {
     const author = people.find(person => person.username === story.username)
     if (!author) return []
@@ -141,14 +159,14 @@ function HomeTemp() {
   const mentionablePeople = followingPeople.filter(person =>
     person.username !== username
   )
-  const matchingPeople = useMemo(() => {
+  const matchingPeople = (() => {
     const query = search.trim().replace(/^@/, '').toLowerCase()
     if (!query) return []
     return people.filter(person =>
       person.username !== username &&
       `${person.name} ${person.username}`.toLowerCase().includes(query)
     )
-  }, [search, username])
+  })()
 
   const updatePosts = updated => {
     const cleanPosts = updated.map(post => {
@@ -199,6 +217,7 @@ function HomeTemp() {
   const openCreate = (type = 'post') => {
     setShowCreate(true)
     setCreateType(type === 'story' ? 'story' : 'post')
+    setCreateVisibility('college')
     setCaption('')
     setPreview('')
     setNotice('')
@@ -244,6 +263,7 @@ function HomeTemp() {
     if (fileInputRef.current) fileInputRef.current.value = ''
     if (videoInputRef.current) videoInputRef.current.value = ''
     setShowCreate(false)
+    setCreateVisibility('college')
     setPreview('')
     setCaption('')
     setNotice('')
@@ -284,7 +304,8 @@ function HomeTemp() {
         videoBlob: videoFile,
         username,
         college,
-        caption: reelCaption
+        caption: reelCaption,
+        visibility: createVisibility
       }))
       closeCreate()
       navigate('/reels')
@@ -348,10 +369,11 @@ function HomeTemp() {
     }
 
     const newPost = {
-      id: Date.now(),
+      id: createPostId(),
       name, username, college, avatar: photo,
       image: preview,
       caption: caption.trim(),
+      visibility: createVisibility,
       time: 'Just now',
       likes: 0, comments: 0, liked: false
     }
@@ -387,7 +409,7 @@ function HomeTemp() {
     if (!commentText.trim() || !commentPost) return
 
     const newComment = {
-      id: String(Date.now()),
+      id: createPostCommentId(),
       username,
       displayName: name,
       avatar: photo,
@@ -424,7 +446,10 @@ function HomeTemp() {
 
     selectedFriends.forEach(friendUsername => {
       const friend = people.find(person => person.username === friendUsername)
-      if (!friend) return
+      if (!friend || (
+        sharePost.visibility === 'college' &&
+        normalizeCollege(friend.college) !== normalizeCollege(sharePost.college || college)
+      )) return
 
       saveSharedMessage({
         id: `${Date.now()}-${friendUsername}-${Math.random()}`,
@@ -437,6 +462,8 @@ function HomeTemp() {
           id: sharePost.id,
           username: sharePost.username,
           name: sharePost.name,
+          college: sharePost.college,
+          visibility: sharePost.visibility,
           image: sharePost.image,
           caption: sharePost.caption
         },
@@ -460,12 +487,15 @@ function HomeTemp() {
     }
   }
 
-  const filteredPosts = useMemo(() => {
+  const filteredPosts = (() => {
     let result = posts.filter(post => {
       const postUsername = normalizeUsername(post.username)
       const author = people.find(person => normalizeUsername(person.username) === postUsername)
       const isOwnPost = postUsername === normalizeUsername(username)
-      return isOwnPost || !author?.privateAccount || followed.includes(author.username)
+      const isVisibleToCollege = post.visibility !== 'college' ||
+        normalizeCollege(post.college) === normalizeCollege(college)
+      return isVisibleToCollege &&
+        (isOwnPost || !author?.privateAccount || followed.includes(author.username))
     })
     if (activeTab === 'Trending') result.sort((a, b) => b.likes - a.likes)
 
@@ -477,7 +507,7 @@ function HomeTemp() {
       )
     }
     return result
-  }, [posts, activeTab, search, followed, username])
+  })()
 
   const logout = () => {
     localStorage.removeItem('campusSpotlitLoggedIn')
@@ -831,6 +861,17 @@ function HomeTemp() {
                   {preview ? <img src={preview} alt="Preview" /> : <><span>＋</span><strong>Select a photo</strong><small>Choose an image from your device</small></>}
                 </button>
                 <textarea value={caption} onChange={e => setCaption(e.target.value)} placeholder="Write a caption..." rows="3" />
+                <fieldset className="create-audience">
+                  <legend>Who can see your post?</legend>
+                  <label>
+                    <input type="radio" name="post-visibility" value="college" checked={createVisibility === 'college'} onChange={() => setCreateVisibility('college')} />
+                    My college only
+                  </label>
+                  <label>
+                    <input type="radio" name="post-visibility" value="all" checked={createVisibility === 'all'} onChange={() => setCreateVisibility('all')} />
+                    All colleges
+                  </label>
+                </fieldset>
                 {notice && <p className="create-notice">{notice}</p>}
                 <button type="button" className="publish-button" onClick={publishPost}>Share Post</button>
               </>
@@ -871,6 +912,17 @@ function HomeTemp() {
                   maxLength={300}
                   rows="3"
                 />
+                <fieldset className="create-audience">
+                  <legend>Who can see your reel?</legend>
+                  <label>
+                    <input type="radio" name="reel-visibility" value="college" checked={createVisibility === 'college'} onChange={() => setCreateVisibility('college')} />
+                    My college only
+                  </label>
+                  <label>
+                    <input type="radio" name="reel-visibility" value="all" checked={createVisibility === 'all'} onChange={() => setCreateVisibility('all')} />
+                    All colleges
+                  </label>
+                </fieldset>
                 {reelNotice && <p className="create-notice" role="status">{reelNotice}</p>}
                 <p className="create-reel-note">Your reel is saved locally in this browser and is only available on this device.</p>
                 <button className="publish-button" type="submit" disabled={savingReel}>
@@ -926,7 +978,7 @@ function HomeTemp() {
             </div>
             <p className="spotlit-social-subtitle">Choose people you follow.</p>
             <div className="spotlit-share-friends">
-              {followingPeople.length ? followingPeople.map(friend => (
+              {shareableFollowingPeople.length ? shareableFollowingPeople.map(friend => (
                 <label className="spotlit-share-friend" key={friend.username}>
                   <img src={friend.image} alt={friend.name} />
                   <span><strong>{friend.name}</strong><small>@{friend.username}</small></span>
@@ -940,7 +992,7 @@ function HomeTemp() {
                     )}
                   />
                 </label>
-              )) : <div className="spotlit-social-empty">👥<strong>No following yet</strong><span>Follow students first to share posts.</span></div>}
+              )) : <div className="spotlit-social-empty">👥<strong>No eligible friends</strong><span>{sharePost.visibility === 'college' ? 'Follow students from your college to share this post.' : 'Follow students first to share posts.'}</span></div>}
             </div>
             <button className="spotlit-social-send" disabled={!selectedFriends.length} onClick={sendPost}>
               Send to {selectedFriends.length} friend(s) ➤
