@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { authenticateAdmin } from './adminAccounts'
 import './AdminLogin.css'
 
 function AdminLogin() {
@@ -15,41 +16,17 @@ function AdminLogin() {
     e.preventDefault()
     setError('')
 
-    let adminAccount
-
     try {
-      const savedAccount = localStorage.getItem('campusSpotlitAdminAccount')
-
-      if (!savedAccount) {
-        setError(
-          'No administrator account is configured. Please contact the platform owner.'
-        )
+      const account = authenticateAdmin(email, password)
+      if (!account) {
+        setError('Invalid admin email or password.')
         return
       }
 
-      adminAccount = JSON.parse(savedAccount)
-    } catch {
-      setError('The saved admin account could not be read. Please contact support.')
-      return
-    }
-
-    if (
-      !adminAccount ||
-      typeof adminAccount.email !== 'string' ||
-      typeof adminAccount.password !== 'string'
-    ) {
-      setError('The saved admin account is incomplete. Please contact support.')
-      return
-    }
-
-    if (
-      email.trim().toLowerCase() === adminAccount.email.trim().toLowerCase() &&
-      password === adminAccount.password
-    ) {
-      sessionStorage.setItem('campusSpotlitAdmin', 'true')
+      sessionStorage.setItem('campusSpotlitAdmin', JSON.stringify(account))
       navigate('/admin')
-    } else {
-      setError('Invalid admin email or password.')
+    } catch (loginError) {
+      setError(loginError.message || 'Could not verify admin access.')
     }
   }
 

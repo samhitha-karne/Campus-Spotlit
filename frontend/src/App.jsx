@@ -1,6 +1,7 @@
 
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { hasRegisteredAccount } from './authStorage'
+import UserSidebar from './components/UserSidebar'
 
 // USER PAGES
 import Landing from './pages/Landing'
@@ -17,8 +18,9 @@ import Settings from './pages/Settings'
 
 // ADMIN PAGES
 import AdminLogin from './Admin/AdminLogin'
-import AdminRegister from './Admin/AdminRegister'
 import AdminDashboard from './Admin/AdminDashboard'
+import AdminAccess from './Admin/AdminAccess'
+import AdminSidebar from './Admin/AdminSidebar'
 import UserManagement from './Admin/UserManagement'
 import CollegeManagement from './Admin/CollegeManagement'
 import PostManagement from './Admin/PostManagement'
@@ -56,8 +58,26 @@ function RequireAuthentication() {
 function AdminLayout() {
   return (
     <RequireAdminAuthentication>
-      <Outlet />
+      <div className="admin-layout">
+        <AdminSidebar />
+        <main className="admin-main">
+          <Outlet />
+        </main>
+      </div>
     </RequireAdminAuthentication>
+  )
+}
+
+function UserLayout() {
+  const location = useLocation()
+
+  return (
+    <>
+      <UserSidebar />
+      <div className="user-page-content">
+        <Outlet key={location.key} />
+      </div>
+    </>
   )
 }
 
@@ -72,18 +92,20 @@ function App() {
       {/* PROTECTED USER ROUTES */}
       <Route element={<RequireAuthentication />}>
         <Route path="/profile-setup" element={<ProfileSetup />} />
-        <Route path="/home" element={<HomeTemp />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/users/:username" element={<UserProfile />} />
-        <Route path="/reels" element={<Reels />} />
-        <Route path="/notifications" element={<Notifications />} />
-        <Route path="/messages" element={<Messages />} />
-        <Route path="/settings" element={<Settings />} />
+        <Route element={<UserLayout />}>
+          <Route path="/home" element={<HomeTemp />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/users/:username" element={<UserProfile />} />
+          <Route path="/reels" element={<Reels />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/messages" element={<Messages />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
       </Route>
 
       {/* ADMIN AUTH ROUTES */}
       <Route path="/admin/login" element={<AdminLogin />} />
-      <Route path="/admin/register" element={<AdminRegister />} />
+      <Route path="/admin/register" element={<Navigate to="/admin/login" replace />} />
 
       {/* PROTECTED ADMIN ROUTES */}
       <Route path="/admin" element={<AdminLayout />}>
@@ -103,6 +125,7 @@ function App() {
 
         <Route path="activity" element={<ActivityLogs />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="access" element={<AdminAccess />} />
       </Route>
 
       {/* FALLBACK */}

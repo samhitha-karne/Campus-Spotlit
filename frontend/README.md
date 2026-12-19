@@ -1,5 +1,17 @@
 # React + Vite
 
+## Demo admin access
+
+Copy `.env.example` to `.env.local` and set `VITE_SUPER_ADMIN_EMAIL` and
+`VITE_SUPER_ADMIN_PASSWORD` to bootstrap the single Super Admin. The Super Admin
+can grant or revoke additional Admin accounts from **Admin Access** in the admin
+sidebar. Public admin self-registration is disabled.
+
+This frontend-only demo stores additional admin credentials in browser storage,
+and Vite environment values are compiled into the client bundle. Do not use this
+authentication flow for production; production admin access must be enforced and
+stored by a server.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

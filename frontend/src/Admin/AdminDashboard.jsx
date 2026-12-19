@@ -1,25 +1,9 @@
 
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import './AdminDashboard.css'
 
 function AdminDashboard() {
   const navigate = useNavigate()
-  const location = useLocation()
-
-  const menuItems = [
-    { name: 'Dashboard', icon: '▦', path: '/admin' },
-    { name: 'User Management', icon: '♙', path: '/admin/users' },
-    { name: 'College Management', icon: '▤', path: '/admin/colleges' },
-    { name: 'Post Management', icon: '▧', path: '/admin/posts' },
-    { name: 'Reel Management', icon: '▷', path: '/admin/reels' },
-    { name: 'AI Content Detector', icon: '✧', path: '/admin/ai-detector' },
-    { name: 'Comment Moderation', icon: '☷', path: '/admin/comments' },
-    { name: 'Reports', icon: '⚑', path: '/admin/reports' },
-    { name: 'Events', icon: '▣', path: '/admin/events' },
-    { name: 'Announcements', icon: '◉', path: '/admin/announcements' },
-    { name: 'Activity Logs', icon: '◷', path: '/admin/activity' },
-    { name: 'Settings', icon: '⚙', path: '/admin/settings' },
-  ]
 
   const stats = [
     { title: 'Total Students', value: '2,450', icon: '♙' },
@@ -61,57 +45,8 @@ function AdminDashboard() {
     }
   }
 
-  const handleLogout = () => {
-    sessionStorage.removeItem('campusSpotlitAdmin')
-    navigate('/admin/login')
-  }
-
-  const goToPage = (path) => {
-    navigate(path)
-  }
-
   return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <div className="admin-brand">
-          <div className="admin-brand-icon">CS</div>
-          <div>
-            <h2>Campus Spotlit</h2>
-            <span>ADMIN PANEL</span>
-          </div>
-        </div>
-
-        <div className="admin-menu-label">MAIN MENU</div>
-
-        <nav className="admin-navigation">
-          {menuItems.map((item) => (
-            <button
-              key={item.path}
-              className={`admin-nav-item ${
-                location.pathname === item.path ? 'active' : ''
-              }`}
-              onClick={() => goToPage(item.path)}
-            >
-              <span className="admin-nav-icon">{item.icon}</span>
-              <span>{item.name}</span>
-
-              {item.name === 'Reports' && getPendingReports() > 0 && (
-                <span className="admin-nav-count">
-                  {getPendingReports()}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-
-        <div className="admin-sidebar-bottom">
-          <button className="admin-logout-btn" onClick={handleLogout}>
-            ↪ Logout
-          </button>
-        </div>
-      </aside>
-
-      <main className="admin-main">
+    <>
         <header className="admin-topbar">
           <div>
             <span className="admin-topbar-label">ADMINISTRATION</span>
@@ -251,8 +186,7 @@ function AdminDashboard() {
         <footer className="admin-footer">
           Campus Spotlit Admin Panel · Manage your campus community
         </footer>
-      </main>
-    </div>
+    </>
   )
 }
 

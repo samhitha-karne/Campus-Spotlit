@@ -1,9 +1,10 @@
 import { Navigate } from 'react-router-dom'
+import { getAdminSession } from './adminAccounts'
 
 function RequireAdminAuthentication({ children }) {
-  const isLoggedIn = sessionStorage.getItem('campusSpotlitAdmin') === 'true'
+  const adminSession = getAdminSession()
 
-  return isLoggedIn ? children : <Navigate to="/admin/login" replace />
+  return adminSession ? children : <Navigate to="/admin/login" replace />
 }
 
 export default RequireAdminAuthentication

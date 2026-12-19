@@ -393,34 +393,7 @@ function Reels() {
 
   return (
     <main className="reels-page">
-      <header className="reels-header">
-        <Link to="/home" className="reels-logo">Campus <span>Spotlit.</span></Link>
-        <div className="reels-header-actions">
-          <Link to="/home">Home</Link>
-          <Link to="/profile">Profile</Link>
-        </div>
-      </header>
-
       <section className="reels-main">
-        <div className="reels-heading">
-          <div>
-            <p className="reels-eyebrow">CAMPUS SPOTLIT</p>
-            <h1>Campus <span>Reels</span></h1>
-            <p>Discover the moments everyone is talking about.</p>
-          </div>
-          <div className="reels-heading-actions">
-            <button
-              type="button"
-              className="reels-create-button"
-              onClick={() => {
-                setShowReelComposer(true)
-                setReelMessage('')
-              }}
-            >＋ Create Reel</button>
-            <Link to="/home" className="reels-back">← Back to Home</Link>
-          </div>
-        </div>
-
         {reelMessage && !showReelComposer && (
           <p className="reel-status-message" role="status">{reelMessage}</p>
         )}
@@ -459,6 +432,16 @@ function Reels() {
                   controls={false}
                 />
 
+                <button
+                  type="button"
+                  className="reels-create-fab"
+                  aria-label="Create a reel"
+                  title="Create a reel"
+                  onClick={() => {
+                    setShowReelComposer(true)
+                    setReelMessage('')
+                  }}
+                >＋</button>
                 <div className="reel-top-label"><span>✦</span> SPOTLIT REEL</div>
                 <button className="reel-mute" onClick={() => setMuted(value => !value)}>
                   {muted ? '🔇' : '🔊'}
@@ -689,7 +672,12 @@ function Reels() {
       <nav className="reels-mobile-nav">
         <Link to="/home"><span>⌂</span><small>Home</small></Link>
         <Link to="/reels" className="active"><span>▷</span><small>Reels</small></Link>
-        <Link to="/home" state={{ openCreatePost: true }}><span>＋</span><small>Create</small></Link>
+        <Link
+          to="/home"
+          state={{ openCreatePost: true, createType: 'reel' }}
+        >
+          <span>＋</span><small>Create</small>
+        </Link>
         <Link to="/messages"><span>✉</span><small>Messages</small></Link>
         <Link to="/profile"><span>◉</span><small>Profile</small></Link>
       </nav>

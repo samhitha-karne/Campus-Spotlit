@@ -408,7 +408,12 @@ function Profile() {
                   <div className="empty-icon">▧</div>
                   <h3>Your story starts here!</h3>
                   <p>You haven't shared any posts yet.</p>
-                  <Link to="/home">Create your first post</Link>
+                  <Link
+                    to="/home"
+                    state={{ openCreatePost: true, createType: 'post' }}
+                  >
+                    Create your first post
+                  </Link>
                 </div>
               )}
             </div>
@@ -444,7 +449,12 @@ function Profile() {
                 <div className="empty-icon">▷</div>
                 <h3>No reels yet</h3>
                 <p>Your reels will appear here after you share them.</p>
-                <Link to="/reels">Create your first reel</Link>
+                <Link
+                  to="/home"
+                  state={{ openCreatePost: true, createType: 'reel' }}
+                >
+                  Create your first reel
+                </Link>
               </div>
             )
           )}

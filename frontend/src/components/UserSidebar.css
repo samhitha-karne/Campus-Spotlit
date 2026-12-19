@@ -1,0 +1,30 @@
+.user-page-content {
+  min-width: 0;
+}
+
+.home-sidebar.user-sidebar {
+  position: fixed;
+  z-index: 180;
+  top: 98px;
+  left: clamp(20px, 3vw, 42px);
+  width: 225px;
+  height: calc(100vh - 126px);
+  display: flex;
+  flex-direction: column;
+}
+
+.home-sidebar.user-sidebar .sidebar-bottom {
+  margin-top: auto;
+}
+
+@media (min-width: 761px) {
+  .user-page-content {
+    margin-left: clamp(245px, calc(225px + 6vw), 300px);
+  }
+}
+
+@media (max-width: 760px) {
+  .home-sidebar.user-sidebar {
+    display: none;
+  }
+}

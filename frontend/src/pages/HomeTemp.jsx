@@ -91,7 +91,9 @@ function HomeTemp() {
   const [showCreate, setShowCreate] = useState(
     location.state?.openCreatePost === true
   )
-  const [createType, setCreateType] = useState('post')
+  const [createType, setCreateType] = useState(
+    location.state?.createType === 'reel' ? 'reel' : 'post'
+  )
   const [createVisibility, setCreateVisibility] = useState('college')
   const [caption, setCaption] = useState('')
   const [preview, setPreview] = useState('')
@@ -509,11 +511,6 @@ function HomeTemp() {
     return result
   })()
 
-  const logout = () => {
-    localStorage.removeItem('campusSpotlitLoggedIn')
-    navigate('/login')
-  }
-
   return (
     <main className="spotlit-home">
       <header className="home-topbar">
@@ -608,24 +605,6 @@ function HomeTemp() {
       </header>
 
       <div className="home-layout">
-        <aside className="home-sidebar">
-          <div className="sidebar-profile">
-            <img src={photo} alt={name} />
-            <div><strong>{name}</strong><span>@{username}</span></div>
-          </div>
-          <nav className="sidebar-links">
-            <Link to="/home" className="selected"><span>⌂</span> Home</Link>
-            <Link to="/reels"><span>▷</span> Reels</Link>
-            <button onClick={openCreate}><span>＋</span> Create</button>
-            <Link to="/notifications"><span>♡</span> Notifications</Link>
-            <Link to="/messages"><span>✉</span> Messages</Link>
-            <Link to="/profile"><span>◉</span> Profile</Link>
-          </nav>
-          <div className="sidebar-bottom">
-            <button onClick={logout}><span>↪</span> Log out</button>
-          </div>
-        </aside>
-
         <section className="home-feed">
           <section className="home-stories-section">
             <div className="section-heading">
