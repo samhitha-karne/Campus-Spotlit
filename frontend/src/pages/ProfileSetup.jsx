@@ -3,20 +3,35 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import './ProfileSetup.css'
 
+function readStoredObject(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || '{}')
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  } catch {
+    return {}
+  }
+}
+
 function ProfileSetup() {
   const navigate = useNavigate()
 
-  const savedSignup = JSON.parse(
-    localStorage.getItem('campusSpotlitSignup') || '{}'
-  )
+  const savedSignup = readStoredObject('campusSpotlitSignup')
+  const existingProfile = readStoredObject('campusSpotlitProfile')
+  const savedSettings = readStoredObject('campusSpotlitSettings')
+  const isEditing = Boolean(existingProfile.username || existingProfile.fullName)
 
-  const [photo, setPhoto] = useState('')
+  const [photo, setPhoto] = useState(existingProfile.photo || '')
+  const [isPrivateAccount, setIsPrivateAccount] = useState(savedSettings.privateAccount === true)
   const [formData, setFormData] = useState({
-    username: '',
-    department: '',
-    year: '',
-    bio: '',
-    interests: []
+    fullName: existingProfile.fullName || savedSignup.fullName || '',
+    college: existingProfile.college || savedSignup.college || '',
+    email: existingProfile.email || savedSignup.email || '',
+    studentId: existingProfile.studentId || savedSignup.studentId || '',
+    username: existingProfile.username || '',
+    department: existingProfile.department || '',
+    year: existingProfile.year || '',
+    bio: existingProfile.bio || '',
+    interests: Array.isArray(existingProfile.interests) ? existingProfile.interests : []
   })
   const [error, setError] = useState('')
 
@@ -44,11 +59,42 @@ function ProfileSetup() {
   }
 
   const handlePhoto = (event) => {
-    const file = event.target.files[0]
+    const file = event.target.files?.[0]
+    if (!file) return
 
-    if (file) {
-      setPhoto(URL.createObjectURL(file))
+    if (!file.type.startsWith('image/')) {
+      setError('Please choose an image file.')
+      return
     }
+
+    const objectUrl = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl)
+      const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+      const context = canvas.getContext('2d')
+
+      if (!context) {
+        setError('This browser could not process the selected photo.')
+        return
+      }
+
+      try {
+        context.drawImage(image, 0, 0, canvas.width, canvas.height)
+        setPhoto(canvas.toDataURL('image/jpeg', 0.82))
+        setError('')
+      } catch {
+        setError('This photo could not be processed. Please choose another image.')
+      }
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      setError('This photo could not be opened. Please choose another image.')
+    }
+    image.src = objectUrl
   }
 
   const toggleInterest = (interest) => {
@@ -63,13 +109,20 @@ function ProfileSetup() {
   const handleSubmit = (event) => {
     event.preventDefault()
 
-    if (!formData.username.trim() || !formData.department || !formData.year) {
-      setError('Please complete your username, department and year.')
+    if (
+      !formData.fullName.trim() ||
+      !formData.college.trim() ||
+      !formData.username.trim() ||
+      !formData.department.trim() ||
+      !formData.year
+    ) {
+      setError('Please complete your name, college, username, department and year.')
       return
     }
 
     const profile = {
       ...savedSignup,
+      ...existingProfile,
       ...formData,
       photo
     }
@@ -79,9 +132,17 @@ function ProfileSetup() {
       JSON.stringify(profile)
     )
 
+    localStorage.setItem(
+      'campusSpotlitSettings',
+      JSON.stringify({
+        ...readStoredObject('campusSpotlitSettings'),
+        privateAccount: isPrivateAccount
+      })
+    )
+
     localStorage.setItem('campusSpotlitProfileCompleted', 'true')
 
-    navigate('/home')
+    navigate(isEditing ? '/profile' : '/home')
   }
 
   return (
@@ -90,16 +151,21 @@ function ProfileSetup() {
         <Link to="/" className="profile-setup-brand">
           <span>✦</span> Campus <strong>Spotlit</strong>
         </Link>
-        <span className="profile-setup-step">STEP 2 OF 2</span>
+        <span className="profile-setup-step">
+          {isEditing ? 'EDIT PROFILE' : 'STEP 2 OF 2'}
+        </span>
       </header>
 
       <section className="profile-setup-card">
         <div className="profile-setup-intro">
-          <span className="profile-setup-kicker">MAKE IT YOURS</span>
-          <h1>Build your campus identity.</h1>
+          <span className="profile-setup-kicker">
+            {isEditing ? 'UPDATE YOUR CAMPUS IDENTITY' : 'MAKE IT YOURS'}
+          </span>
+          <h1>{isEditing ? 'Edit your profile.' : 'Build your campus identity.'}</h1>
           <p>
-            Hey {savedSignup.fullName || 'there'}! Add a few details
-            so your campus community can get to know you.
+            {isEditing
+              ? 'Update your profile details and how your campus community sees you.'
+              : `Hey ${savedSignup.fullName || 'there'}! Add a few details so your campus community can get to know you.`}
           </p>
         </div>
 
@@ -190,6 +256,37 @@ function ProfileSetup() {
             </div>
           </div>
 
+          <fieldset className="profile-visibility">
+            <legend>Account visibility</legend>
+            <p>Choose whether your account is public or private.</p>
+            <label className="profile-visibility-option">
+              <input
+                type="radio"
+                name="accountVisibility"
+                value="public"
+                checked={!isPrivateAccount}
+                onChange={() => setIsPrivateAccount(false)}
+              />
+              <span>
+                <strong>Public account</strong>
+                <small>Anyone can view your profile and posts.</small>
+              </span>
+            </label>
+            <label className="profile-visibility-option">
+              <input
+                type="radio"
+                name="accountVisibility"
+                value="private"
+                checked={isPrivateAccount}
+                onChange={() => setIsPrivateAccount(true)}
+              />
+              <span>
+                <strong>Private account</strong>
+                <small>Only approved followers can view your posts.</small>
+              </span>
+            </label>
+          </fieldset>
+
           <div className="profile-interests-section">
             <div className="profile-interests-heading">
               <label>Your interests</label>
@@ -218,11 +315,13 @@ function ProfileSetup() {
           {error && <p className="profile-setup-error">{error}</p>}
 
           <button type="submit" className="profile-setup-submit">
-            Complete my profile <span>→</span>
+            {isEditing ? 'Save profile changes' : 'Complete my profile'} <span>→</span>
           </button>
 
           <p className="profile-setup-note">
-            You can update your profile details anytime.
+            {isEditing
+              ? 'Your profile changes are saved in this browser.'
+              : 'You can update your profile details anytime.'}
           </p>
         </form>
       </section>

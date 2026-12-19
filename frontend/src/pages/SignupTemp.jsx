@@ -44,6 +44,11 @@ function Signup() {
       return
     }
 
+    if (!/[^A-Za-z0-9\s]/.test(formData.password)) {
+      setError('Add at least one special character to your password (for example, !, @, or #).')
+      return
+    }
+
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match.')
       return
@@ -196,6 +201,7 @@ function Signup() {
                       placeholder="Create password"
                       value={formData.password}
                       onChange={handleChange}
+                      aria-describedby="signup-password-note"
                     />
                     <button
                       type="button"
@@ -230,6 +236,10 @@ function Signup() {
                   </div>
                 </div>
               </div>
+
+              <p className="signup-password-note" id="signup-password-note">
+                Include at least one special character in your password, such as !, @, or #.
+              </p>
 
               {error && <p className="signup-error">{error}</p>}
 
